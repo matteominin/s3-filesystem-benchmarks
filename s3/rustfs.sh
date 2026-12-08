@@ -1,5 +1,6 @@
 #!/bin/bash
-
+helm repo add rustfs https://charts.rustfs.com
+helm repo update
 helm install rustfs rustfs/rustfs -n rustfs --create-namespace \
   --set mode.standalone.enabled=true \
   --set mode.distributed.enabled=false \
