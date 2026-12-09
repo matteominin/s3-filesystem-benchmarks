@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zerofs
+spec:
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: zerofs
+  template:
+    metadata:
+      labels:
+        app: zerofs
+    spec:
+      containers:
+        - name: zerofs
+          image: ghcr.io/barre/zerofs:latest
+          args: ["run", "-c", "/config/zerofs.toml"]
+
+          resources:
+            requests:
+              cpu: "2"
+              memory: "2Gi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+
+          envFrom:
+            - secretRef:
+                name: zerofs-secret
+
+          ports:
+            - name: ninep
+              containerPort: 5564
+            - name: nfs
+              containerPort: 2049
+            - name: webui
+              containerPort: 8080
+
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: cache
+              mountPath: /cache
+
+      volumes:
+        - name: config
+          configMap:
+            name: zerofs-config
+        - name: cache
+          emptyDir:
+            sizeLimit: 2Gi
