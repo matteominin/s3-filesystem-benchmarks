@@ -30,5 +30,10 @@ spec:
             user: a
             password: a
             chpasswd: { expire: False }
+
+            package_update: true
+            packages:
+              - nfs-utils
+              - fio
         name: cloudinitdisk
 status: {}

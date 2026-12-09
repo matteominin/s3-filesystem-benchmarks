@@ -7,8 +7,13 @@ Before installation:
 
 Install RustFS and configure the S3 credentials by running the following command:
 ```shell
-chmod +x rustfs.sh
-RUSTFS_ACCESS_KEY="<access-key>" RUSTFS_SECRET_KEY="<secret-key>" rustfs.sh
+RUSTFS_ACCESS_KEY="<access-key>" RUSTFS_SECRET_KEY="<secret-key>" bash rustfs.sh
+```
+
+## Configuration
+Copy `.env.s3.example` into `.env.s3` and fill:
+```shell
+cp .env.s3.example .env.s3
 ```
 
 ## Service Ports
