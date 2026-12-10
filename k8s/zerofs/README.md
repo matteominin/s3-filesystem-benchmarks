@@ -1,8 +1,9 @@
 # ZeroFS
+This explains how to configure and deploy zerofs.
 
 ## Installation
 
-Copy `.env.zerofs.example` into `.env.zerofs` and fill in the required variables.
+Copy `.env.zerofs.example` into `.env.zerofs` and fill in the required variables (ATTENTION: do not wrap env variables in brackets).
 
 ```shell
 cp .env.zerofs.example .env.zerofs
@@ -10,13 +11,11 @@ cp .env.zerofs.example .env.zerofs
 
 Make sure the S3 credentials are configured in `../../s3/.env.s3` and the target S3 bucket exists.
 
-Create the Kubernetes Secret using the ZeroFS configuration and S3 credentials:
+Create and apply the Kubernetes Secret and Deployment using kustomize:
 
 ```shell
-bash create-secret.sh
+kubectl kustomize . --load-restrictor=LoadRestrictionsNone | kubectl apply -f -
 ```
-
-The script automatically removes surrounding double quotes from environment variable values without modifying the original files.
 
 Deploy ZeroFS by running the following commands:
 

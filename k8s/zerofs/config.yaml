@@ -2,6 +2,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: zerofs-config
+  labels:
+    app.kubernetes.io/name: zerofs
 data:
   zerofs.toml: |
     [cache]
