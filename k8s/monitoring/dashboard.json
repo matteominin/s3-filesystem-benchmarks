@@ -5,8 +5,8 @@
     "name": "adnsdbq",
     "namespace": "default",
     "uid": "e0d6c4b0-cd5b-42ed-a9c1-88cddf2c7ab9",
-    "resourceVersion": "1796901985362003",
-    "generation": 19,
+    "resourceVersion": "1796918647272996",
+    "generation": 31,
     "creationTimestamp": "2026-12-09T19:55:32Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "550608819937280"
@@ -15,7 +15,7 @@
       "grafana.app/createdBy": "user:fg6s7p6f3mha8d",
       "grafana.app/saved-from-ui": "Grafana v13.4.0 (e360c799ed)",
       "grafana.app/updatedBy": "user:fg6s7p6f3mha8d",
-      "grafana.app/updatedTimestamp": "2026-12-10T11:26:25Z"
+      "grafana.app/updatedTimestamp": "2026-12-10T16:04:07Z"
     }
   },
   "spec": {
@@ -34,9 +34,85 @@
           },
           "enable": true,
           "hide": true,
-          "iconColor": "super-light-orange",
+          "iconColor": "rgba(0, 211, 255, 1)",
           "name": "Annotations & Alerts",
           "builtIn": true
+        }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "datasource",
+            "version": "v0",
+            "datasource": {
+              "name": "grafana"
+            },
+            "spec": {
+              "limit": 100,
+              "matchAny": false,
+              "tags": [
+                "idle"
+              ],
+              "type": "tags"
+            }
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "text",
+          "name": "Idle"
+        }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "datasource",
+            "version": "v0",
+            "datasource": {
+              "name": "grafana"
+            },
+            "spec": {
+              "limit": 100,
+              "matchAny": false,
+              "tags": [
+                "warmup"
+              ],
+              "type": "tags"
+            }
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "light-blue",
+          "name": "warmup"
+        }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "datasource",
+            "version": "v0",
+            "datasource": {
+              "name": "grafana"
+            },
+            "spec": {
+              "limit": 100,
+              "matchAny": false,
+              "queryType": "annotations",
+              "tags": [
+                "mixed"
+              ],
+              "type": "tags"
+            }
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "light-orange",
+          "name": "workload"
         }
       }
     ],
@@ -88,11 +164,13 @@
               "options": {
                 "legend": {
                   "calcs": [
-                    "min",
                     "max",
-                    "mean"
+                    "mean",
+                    "p90",
+                    "p99"
                   ],
                   "displayMode": "table",
+                  "enableFacetedFilter": false,
                   "placement": "bottom",
                   "showLegend": true
                 },
@@ -131,7 +209,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 0,
+                    "fillOpacity": 25,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -145,7 +223,7 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "auto",
+                    "showPoints": "never",
                     "showValues": false,
                     "spanNulls": false,
                     "stacking": {
@@ -186,7 +264,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(container_network_receive_bytes_total{\n  pod=~\"${container}-.*\",\n  interface=\"eth0\"\n}[40s]))",
+                        "expr": "sum(rate(container_network_receive_bytes_total{\n  pod=~\"${container}-.*\",\n  interface=\"eth0\"\n}[15s]))",
                         "legendFormat": "RX",
                         "range": true
                       }
@@ -207,7 +285,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(container_network_transmit_bytes_total{\n  pod=~\"${container}-.*\",\n  interface=\"eth0\"\n}[40s]))",
+                        "expr": "sum(rate(container_network_transmit_bytes_total{\n  pod=~\"${container}-.*\",\n  interface=\"eth0\"\n}[15s]))",
                         "instant": false,
                         "legendFormat": "TX",
                         "range": true
@@ -230,12 +308,13 @@
               "options": {
                 "legend": {
                   "calcs": [
-                    "min",
                     "max",
-                    "mean"
+                    "mean",
+                    "p90",
+                    "p99"
                   ],
                   "displayMode": "table",
-                  "enableFacetedFilter": true,
+                  "enableFacetedFilter": false,
                   "placement": "bottom",
                   "showLegend": true
                 },
@@ -273,7 +352,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 0,
+                    "fillOpacity": 25,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -287,12 +366,12 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "auto",
+                    "showPoints": "never",
                     "showValues": false,
                     "spanNulls": false,
                     "stacking": {
                       "group": "A",
-                      "mode": "none"
+                      "mode": "normal"
                     },
                     "thresholdsStyle": {
                       "mode": "off"
@@ -328,7 +407,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(\n  rate(container_cpu_usage_seconds_total{\n    container=\"$container\"\n  }[40s])\n)",
+                        "expr": "sum(\n  rate(container_cpu_usage_seconds_total{\n    container=\"$container\"\n  }[15s])\n)",
                         "legendFormat": "CPU",
                         "range": true
                       }
@@ -352,11 +431,10 @@
                   "calcs": [
                     "max",
                     "mean",
-                    "p99",
-                    "p90"
+                    "p90",
+                    "p99"
                   ],
                   "displayMode": "table",
-                  "enableFacetedFilter": true,
                   "placement": "bottom",
                   "showLegend": true
                 },
@@ -395,7 +473,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 0,
+                    "fillOpacity": 25,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -409,7 +487,7 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "auto",
+                    "showPoints": "never",
                     "showValues": false,
                     "spanNulls": false,
                     "stacking": {
