@@ -1,5 +1,5 @@
 #!/bin/bash
-source .env
+source .env.vm
 
 echo "$VM_PASSWORD" > /tmp/vm_password.txt
 
