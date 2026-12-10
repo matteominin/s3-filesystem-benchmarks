@@ -1,0 +1,16 @@
+[global]
+ioengine=psync
+directory=/mnt/mydrive
+direct=1
+fallocate=none
+time_based=1
+runtime=120
+ramp_time=10
+rw=write
+end_fsync=1
+
+[medium write]
+filename_format=medium.$filenum
+filesize=10m
+nrfiles=100
+bs=128k
