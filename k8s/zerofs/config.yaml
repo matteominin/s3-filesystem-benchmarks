@@ -24,8 +24,3 @@ data:
 
     [servers.nfs]
     addresses = ["0.0.0.0:2049"]
-
-    [servers.webui]
-    addresses = ["0.0.0.0:8080"]
-    uid = 1000
-    gid = 1000
