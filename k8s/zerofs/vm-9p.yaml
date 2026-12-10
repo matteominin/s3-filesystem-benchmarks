@@ -1,0 +1,51 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: fedora-9p
+spec:
+  runStrategy: Always
+  template:
+    metadata: {}
+    spec:
+      domain:
+        devices: 
+          interfaces:
+            - masquerade: {}
+              model: virtio
+              name: default
+          disks:
+            - name: fedora-containerdisk-0
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+        memory:
+          guest: 2Gi
+        resources: {}
+      networks:
+        - name: default
+          pod: {}
+      terminationGracePeriodSeconds: 0
+      volumes:
+        - containerDisk:
+            image: quay.io/containerdisks/fedora:latest
+          name: fedora-containerdisk-0
+        - cloudInitNoCloud:
+            userData: |-
+              #cloud-config
+              user: a
+              password: a
+              chpasswd: { expire: False }
+              ssh_authorized_keys:
+                - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIWEwObb2o0weIMkYKC5JhlfHYk23hT/MmyFkCOA1RR3 crownlabs@instance-76bcr-ubuntu
+
+              package_update: true
+              packages:
+                - fio
+              
+              runcmd:
+                - mkdir -p /mnt/mydrive
+                - mount -t 9p -o trans=tcp,port=5564,version=9p2000.L,access=user $(getent ahostsv4 zerofs.default.svc.cluster.local | awk 'NR==1 {print $1}') /mnt/mydrive
+          name: cloudinitdisk
+status: {}
