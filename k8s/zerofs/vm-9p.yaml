@@ -43,6 +43,7 @@ spec:
               package_update: true
               packages:
                 - fio
+                - pip
               
               runcmd:
                 - mkdir -p /mnt/mydrive

@@ -42,6 +42,7 @@ spec:
               packages:
                 - nfs-utils
                 - fio
+                - pip
 
               runcmd:
                 - mkdir -p /mnt/mydrive
