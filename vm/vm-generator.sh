@@ -10,6 +10,7 @@ virtctl create vm \
   --volume-containerdisk="src:$VM_IMG" \
   --termination-grace-period=0 \
   --password-file="/tmp/vm_password.txt" \
+  --ssh-key="$(cat ~/.ssh/kubevirt.pub)"
 | kubectl patch --local -f - --type=merge -o yaml -p '{
   "spec": {
     "template": {
