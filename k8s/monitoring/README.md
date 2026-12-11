@@ -1,29 +1,28 @@
 # Monitoring
 
-This file describes how to install Prometheus and Grafana using the `kube-prometheus-stack` Helm chart.
+The monitoring playbook installs Prometheus and Grafana using the `kube-prometheus-stack` Helm chart and the provided `values.yaml`.
 
 ## Installation
 
-Create the monitoring namespace:
+Set `grafana_admin_password` in `ansible/hosts/group_vars/all/secrets.yaml` before running the site playbook. To install or update only monitoring on an existing cluster, run this command from the repository root:
 
 ```shell
-kubectl apply -f namespace.yaml
+ansible-playbook -i ansible/hosts/inventory.yaml ansible/monitoring/grafana.yaml
 ```
 
-Install the Helm chart using the provided `values.yaml`:
-
-```shell
-helm install monitoring oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack --namespace=monitoring -f values.yaml
-```
+The playbook creates the `monitoring` namespace and installs or upgrades the `monitoring` Helm release.
 
 ## Grafana
 
-Retrieve the automatically generated admin password:
+Grafana uses an internal ClusterIP service. From the cluster host, forward it to a local port:
 
 ```shell
-kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+kubectl -n monitoring port-forward svc/monitoring-grafana 8080:80
 ```
 
-Access Grafana at `http://<node-ip>:30300` using `admin` as the username and the retrieved password.
+Open `http://localhost:8080` while the port-forward is running. If the cluster host is remote, forward port 8080 over SSH to your workstation.
 
-Import the provided `dashboard.json` through the Grafana UI.
+Log in as `admin` with the password configured in `secrets.yaml`. The playbook creates the `grafana-admin` Kubernetes Secret, which Grafana uses to initialize the admin account. If Grafana already has an admin account, change its password in Grafana. Updating the Secret alone does not rotate the existing account password.
+
+Import the provided [dashboard.json](dashboard.json) through the Grafana UI.

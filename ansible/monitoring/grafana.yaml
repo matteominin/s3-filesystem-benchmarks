@@ -1,0 +1,51 @@
+---
+- name: Deploy Prometheus and Grafana
+  hosts: k3s_servers
+  become: true
+
+  tasks:
+    - name: Check that the Grafana admin password is configured
+      ansible.builtin.assert:
+        that:
+          - grafana_admin_password | default('', true) | string | trim not in ['', '<grafana-admin-password>']
+        fail_msg: Set grafana_admin_password in ansible/hosts/group_vars/all/secrets.yaml.
+        quiet: true
+
+    - name: Create the monitoring namespace
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        src: "{{ project_dir }}/k8s/monitoring/namespace.yaml"
+
+    - name: Configure the Grafana admin credentials
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: grafana-admin
+            namespace: monitoring
+          type: Opaque
+          stringData:
+            admin-user: admin
+            admin-password: "{{ grafana_admin_password | string }}"
+      no_log: true
+
+    - name: Install or upgrade kube-prometheus-stack
+      kubernetes.core.helm:
+        name: monitoring
+        chart_ref: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
+        release_namespace: monitoring
+        kubeconfig: "{{ kubeconfig_path }}"
+        values_files:
+          - "{{ project_dir }}/k8s/monitoring/values.yaml"
+        values:
+          grafana:
+            admin:
+              existingSecret: grafana-admin
+              userKey: admin-user
+              passwordKey: admin-password
+        release_state: present
+        wait: true

@@ -1,0 +1,18 @@
+---
+- name: Set up K3s
+  ansible.builtin.import_playbook: infrastructure/k3s.yaml
+
+- name: Set up Helm
+  ansible.builtin.import_playbook: infrastructure/helm.yaml
+
+- name: Set up KubeVirt
+  ansible.builtin.import_playbook: infrastructure/kubevirt.yaml
+
+- name: Deploy RustFS
+  ansible.builtin.import_playbook: s3/rustfs.yaml
+
+- name: Deploy ZeroFS
+  ansible.builtin.import_playbook: adapters/zerofs.yaml
+
+- name: Deploy Prometheus and Grafana
+  ansible.builtin.import_playbook: monitoring/grafana.yaml
