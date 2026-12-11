@@ -30,7 +30,6 @@
               access_key: "{{ rustfs_username }}"
               secret_key: "{{ rustfs_password }}"
         wait: true
-      no_log: true
 
     - name: Install RustFS CLI
       ansible.builtin.unarchive:
@@ -61,19 +60,16 @@
         {{ rustfs_username | quote }}
         {{ rustfs_password | quote }}
       when: "'s3' not in aliases.stdout.split()"
-      no_log: true
 
     - name: List service accounts
       ansible.builtin.command: rc admin service-account ls s3
       register: service_accounts
-      changed_when: false
 
     - name: Create service account
       ansible.builtin.command: >
         rc admin service-account create --name benchmark
         s3 {{ s3_access_key | quote }} {{ s3_secret_key | quote }}
       when: s3_access_key not in service_accounts.stdout.split()
-      no_log: true
 
     - name: List buckets
       ansible.builtin.command: rc bucket list s3/

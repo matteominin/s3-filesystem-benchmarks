@@ -35,8 +35,10 @@ spec:
         - cloudInitNoCloud:
             userData: |-
               #cloud-config
-              user: a
-              password: a
+              users:
+                - name: a
+                  plain_text_passwd: a
+                  lock_passwd: false
               chpasswd: { expire: False }
 
               package_update: true
