@@ -1,0 +1,20 @@
+mode:
+  standalone:
+    enabled: true
+  distributed:
+    enabled: false
+
+secret:
+  allowInsecureDefaults: true
+
+storageclass:
+  name: standard
+
+service:
+  type: NodePort
+  endpoint:
+    port: 9000
+    nodePort: 32000
+  console:
+    port: 9001
+    nodePort: 32001
