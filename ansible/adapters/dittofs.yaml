@@ -60,7 +60,6 @@
             namespace: dittofs
             name: dittofs-admin-secret
           register: dittofs_admin_secret
-          no_log: true
 
         - name: Create the initial admin password hash
           ansible.builtin.command: htpasswd -niBC 12 admin
@@ -68,9 +67,8 @@
             stdin: "{{ dittofs_admin_password }}"
           register: dittofs_admin_hash
           when: dittofs_admin_secret.resources | length == 0
-          no_log: true
 
-        - name: Store the initial DittoFS admin password hash
+        - name: Store the initial DittoFS admin password
           kubernetes.core.k8s:
             kubeconfig: "{{ kubeconfig_path }}"
             state: present
@@ -81,10 +79,8 @@
                 name: dittofs-admin-secret
                 namespace: dittofs
               type: Opaque
-              stringData:
-                password-hash: "{{ dittofs_admin_hash.stdout.split(':', 1)[1] }}"
-          when: dittofs_admin_secret.resources | length == 0
-          no_log: true
+              data:
+                password-hash: "{{ dittofs_admin_password | b64encode }}"
 
         - name: Configure the DittoFS JWT signing key
           kubernetes.core.k8s:
@@ -99,7 +95,6 @@
               type: Opaque
               stringData:
                 jwt-signing-key: "{{ dittofs_jwt_signing_key }}"
-          no_log: true
 
         - name: Apply the DittoServer and its internal API service
           kubernetes.core.k8s:
@@ -109,6 +104,19 @@
           loop:
             - dittofs.yaml
             - service.yaml
+
+        - name: Wait for DittoFS pod to be ready
+          kubernetes.core.k8s_info:
+            kubeconfig: "{{ kubeconfig_path }}"
+            api_version: v1
+            kind: Pod
+            namespace: dittofs
+            name: ditto-server-0
+            wait: true
+            wait_condition:
+              type: Ready
+              status: "True"
+            wait_timeout: 300
 
         - name: Find the internal DittoFS API address
           kubernetes.core.k8s_info:

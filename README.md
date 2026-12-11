@@ -18,6 +18,7 @@ Open a new shell in the repository root, then install Ansible and the Kubernetes
 
 ```shell
 pipx install --include-deps ansible
+pipx ensurepath
 ```
 
 ### Configure secrets

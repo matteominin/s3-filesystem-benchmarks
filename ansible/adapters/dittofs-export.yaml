@@ -2,26 +2,30 @@
 - name: Provision the DittoFS export
   environment:
     HOME: "{{ dittofs_setup.path }}"
-    XDG_CONFIG_HOME: "{{ dittofs_setup.path }}"
+    XDG_CONFIG_HOME: "{{ dittofs_setup.path }}/config"
   vars:
     dfsctl: "{{ dittofs_setup.path }}/dfsctl"
   block:
+    - name: Create dfsctl configuration directory
+      ansible.builtin.file:
+        path: "{{ dittofs_setup.path }}/config/dfsctl"
+        state: directory
+        mode: "0700"
+
     - name: Wait for the API and log in
       ansible.builtin.command:
         argv: ["{{ dfsctl }}", login, --server, "{{ dittofs_api_url }}", --username, admin, --password, "{{ dittofs_admin_password }}"]
       register: dittofs_login
       until: dittofs_login.rc == 0
-      retries: 30
+      retries: 3
       delay: 5
       changed_when: false
-      no_log: true
 
     - name: List the S3 block stores
       ansible.builtin.command:
         argv: ["{{ dfsctl }}", store, block, list, -o, json]
       register: dittofs_block_stores
       changed_when: false
-      no_log: true
 
     - name: Configure the RustFS block store
       ansible.builtin.command:
@@ -47,7 +51,6 @@
           - --config
           - '{"allow_private_endpoint": true}'
       when: "'s3-content' not in (dittofs_block_stores.stdout | from_json | default([], true) | map(attribute='name') | list)"
-      no_log: true
 
     - name: List the metadata stores
       ansible.builtin.command:

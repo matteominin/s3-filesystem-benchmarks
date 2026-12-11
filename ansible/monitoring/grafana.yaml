@@ -31,7 +31,6 @@
           stringData:
             admin-user: admin
             admin-password: "{{ grafana_admin_password | string }}"
-      no_log: true
 
     - name: Install or upgrade kube-prometheus-stack
       kubernetes.core.helm:
