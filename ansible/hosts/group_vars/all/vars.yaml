@@ -1,0 +1,10 @@
+# ansible
+kubeconfig_path: "/etc/rancher/k3s/k3s.yaml"
+project_dir: "{{ (inventory_dir ~ '/../..') | realpath }}"
+
+# s3 credentials
+s3_endpoint: "http://rustfs-svc.rustfs.svc.cluster.local:9000"
+s3_bucket: "tenant-1"
+
+# kubevirt
+kubevirt_version: "v1.10.0"

@@ -1,0 +1,42 @@
+---
+- name: Install ZeroFS
+  hosts: k3s_servers
+  become: true
+
+  tasks:
+    - name: Create ZeroFS namespace
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        src: "{{ project_dir }}/k8s/zerofs/namespace.yaml"
+
+    - name: Create ZeroFS secret
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: zerofs-secret
+            namespace: zerofs
+          type: Opaque
+          stringData:
+            ZEROFS_PASSWORD: "{{ zerofs_password }}"
+            S3_STORAGE_URL: "s3://{{ s3_bucket }}/"
+            S3_ACCESS_KEY: "{{ s3_access_key }}"
+            S3_SECRET_KEY: "{{ s3_secret_key }}"
+            S3_ENDPOINT_URL: "{{ s3_endpoint }}"
+      no_log: true
+
+    - name: Deploy ZeroFS
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        namespace: zerofs
+        src: "{{ project_dir }}/k8s/zerofs/{{ item }}"
+        wait: true
+      loop:
+        - config.yaml
+        - service.yaml
+        - deployment.yaml

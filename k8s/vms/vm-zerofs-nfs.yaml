@@ -1,14 +1,15 @@
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
-  name: fedora-9p
+  name: zerofs-nfs
+  namespace: benchmarks
 spec:
   runStrategy: Always
   template:
     metadata: {}
     spec:
       domain:
-        devices: 
+        devices:
           interfaces:
             - masquerade: {}
               model: virtio
@@ -37,16 +38,15 @@ spec:
               user: a
               password: a
               chpasswd: { expire: False }
-              ssh_authorized_keys:
-                - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIWEwObb2o0weIMkYKC5JhlfHYk23hT/MmyFkCOA1RR3 crownlabs@instance-76bcr-ubuntu
 
               package_update: true
               packages:
+                - nfs-utils
                 - fio
                 - pip
-              
+
               runcmd:
                 - mkdir -p /mnt/mydrive
-                - mount -t 9p -o trans=tcp,port=5564,version=9p2000.L,access=user $(getent ahostsv4 zerofs.default.svc.cluster.local | awk 'NR==1 {print $1}') /mnt/mydrive
+                - mount -t nfs -o vers=3,nolock,tcp,port=2049,mountport=2049 zerofs.default.svc.cluster.local:/ /mnt/mydrive
           name: cloudinitdisk
 status: {}

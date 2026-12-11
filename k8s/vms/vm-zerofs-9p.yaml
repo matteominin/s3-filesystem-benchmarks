@@ -1,0 +1,53 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: zerofs-9p
+  namespace: benchmarks
+spec:
+  runStrategy: Always
+  template:
+    metadata: {}
+    spec:
+      domain:
+        devices: 
+          interfaces:
+            - masquerade: {}
+              model: virtio
+              name: default
+          disks:
+            - name: fedora-containerdisk-0
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+        memory:
+          guest: 2Gi
+        resources: {}
+      networks:
+        - name: default
+          pod: {}
+      terminationGracePeriodSeconds: 0
+      volumes:
+        - containerDisk:
+            image: quay.io/containerdisks/fedora:latest
+          name: fedora-containerdisk-0
+        - cloudInitNoCloud:
+            userData: |-
+              #cloud-config
+              users:
+                - name: a
+                  plain_text_passwd: a
+
+              chpasswd: { expire: False }
+
+              package_update: true
+              packages:
+                - fio
+                - pip
+              
+              runcmd:
+                - mkdir -p /mnt/mydrive
+                - mount -t 9p -o trans=tcp,port=5564,version=9p2000.L,access=user $(getent ahostsv4 zerofs-svc.zerofs.svc.cluster.local | awk 'NR==1 {print $1}') /mnt/mydrive
+          name: cloudinitdisk
+status: {}

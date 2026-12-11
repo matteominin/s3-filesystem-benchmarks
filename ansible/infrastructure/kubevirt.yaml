@@ -1,0 +1,43 @@
+---
+- name: Install KubeVirt
+  hosts: k3s_servers
+  become: true
+
+  tasks:
+    - name: Install KubeVirt operator
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        src: "https://github.com/kubevirt/kubevirt/releases/download/{{ kubevirt_version }}/kubevirt-operator.yaml"
+        wait: true
+
+    - name: Check if KubeVirt is installed
+      kubernetes.core.k8s_info:
+        kubeconfig: "{{ kubeconfig_path }}"
+        api_version: kubevirt.io/v1
+        kind: KubeVirt
+        name: kubevirt
+        namespace: kubevirt
+      register: kubevirt_info
+
+    - name: Install KubeVirt custom resource
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        src: "https://github.com/kubevirt/kubevirt/releases/download/{{ kubevirt_version }}/kubevirt-cr.yaml"
+        wait: true
+        wait_condition:
+          type: Available
+          status: "True"
+        wait_timeout: 600
+      when: kubevirt_info.resources | length == 0
+
+    - name: Install virtctl
+      ansible.builtin.get_url:
+        url: "https://github.com/kubevirt/kubevirt/releases/download/{{ kubevirt_version }}/virtctl-{{ kubevirt_version }}-linux-amd64"
+        dest: /usr/local/bin/virtctl
+        mode: "0755"
+
+    - name: Verify virtctl installation
+      ansible.builtin.command: virtctl version --client
+      changed_when: false

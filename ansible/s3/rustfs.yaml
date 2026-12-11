@@ -1,0 +1,86 @@
+---
+- name: Install RustFS
+  hosts: k3s_servers
+  become: true
+
+  tasks:
+    - name: Add RustFS repository
+      kubernetes.core.helm_repository:
+        name: rustfs
+        repo_url: https://charts.rustfs.com
+
+    - name: Install RustFS
+      kubernetes.core.helm:
+        name: rustfs
+        chart_ref: rustfs/rustfs
+        release_namespace: rustfs
+        create_namespace: true
+        update_repo_cache: true
+        kubeconfig: "{{ kubeconfig_path }}"
+        values:
+          mode:
+            standalone:
+              enabled: true
+            distributed:
+              enabled: false
+          storageclass:
+            name: local-path
+          secret:
+            rustfs:
+              access_key: "{{ rustfs_username }}"
+              secret_key: "{{ rustfs_password }}"
+        wait: true
+      no_log: true
+
+    - name: Install RustFS CLI
+      ansible.builtin.unarchive:
+        src: https://github.com/rustfs/cli/releases/download/v0.1.30/rustfs-cli-linux-amd64-v0.1.30.tar.gz
+        dest: /usr/local/bin
+        remote_src: true
+        creates: /usr/local/bin/rc
+        mode: "0755"
+
+    - name: Get RustFS service
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Service
+        name: rustfs-svc
+        namespace: rustfs
+        kubeconfig: "{{ kubeconfig_path }}"
+      register: rustfs_service
+
+    - name: List aliases
+      ansible.builtin.command: rc alias list
+      register: aliases
+      changed_when: false
+
+    - name: Configure RustFS alias
+      ansible.builtin.command: >
+        rc alias set s3
+        http://{{ rustfs_service.resources[0].spec.clusterIP }}:9000
+        {{ rustfs_username | quote }}
+        {{ rustfs_password | quote }}
+      when: "'s3' not in aliases.stdout.split()"
+      no_log: true
+
+    - name: List service accounts
+      ansible.builtin.command: rc admin service-account ls s3
+      register: service_accounts
+      changed_when: false
+
+    - name: Create service account
+      ansible.builtin.command: >
+        rc admin service-account create --name benchmark
+        s3 {{ s3_access_key | quote }} {{ s3_secret_key | quote }}
+      when: s3_access_key not in service_accounts.stdout.split()
+      no_log: true
+
+    - name: List buckets
+      ansible.builtin.command: rc bucket list s3/
+      register: buckets
+      changed_when: false
+
+    - name: Create bucket
+      ansible.builtin.command: >
+        rc bucket create s3/{{ s3_bucket }}
+      when: s3_bucket not in buckets.stdout.split()

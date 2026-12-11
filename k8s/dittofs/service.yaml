@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: dittofs-server
+    instance: ditto-server
+  name: ditto-server-api-external
+  namespace: dittofs
+spec:
+  ports:
+  - port: 8080
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app: dittofs-server
+    instance: ditto-server
+  type: NodePort

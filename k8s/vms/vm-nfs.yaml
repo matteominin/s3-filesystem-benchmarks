@@ -1,7 +1,8 @@
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
-  name: fedora-zerofs
+  name: dittofs-nfs
+  namespace: benchmarks
 spec:
   runStrategy: Always
   template:
@@ -46,6 +47,6 @@ spec:
 
               runcmd:
                 - mkdir -p /mnt/mydrive
-                - mount -t nfs -o vers=3,nolock,tcp,port=2049,mountport=2049 zerofs.default.svc.cluster.local:/ /mnt/mydrive
+                - sudo mount -t nfs -o tcp,port=12049,mountport=12049 ditto-server-adapter-nfs.dittofs.svc.cluster.local:/export /mnt/mydrive
           name: cloudinitdisk
 status: {}

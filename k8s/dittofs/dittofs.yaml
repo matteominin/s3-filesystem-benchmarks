@@ -1,0 +1,30 @@
+apiVersion: dittofs.dittofs.com/v1alpha1
+kind: DittoServer
+metadata:
+  name: ditto-server
+  namespace: dittofs
+  labels:
+    app.kubernetes.io/name: dittofs
+spec:
+  storage:
+    metadataSize: "5Gi"
+    contentSize: "1Gi"
+    storageClassName: "standard"
+
+  resources:
+    requests:
+      cpu: "2"
+      memory: "2Gi"
+    limits:
+      cpu: "2"
+      memory: "2Gi"
+  identity:
+    jwt:
+      secretRef:
+        name: dittofs-jwt-secret
+        key: jwt-signing-key
+    admin:
+      username: admin
+      passwordSecretRef:
+        name: dittofs-admin-secret
+        key: password-hash

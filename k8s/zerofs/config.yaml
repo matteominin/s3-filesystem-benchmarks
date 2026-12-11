@@ -2,6 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: zerofs-config
+  namespace: zerofs
   labels:
     app.kubernetes.io/name: zerofs
 data:
