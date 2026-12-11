@@ -1,3 +1,0 @@
-# DittoFS
-
-run dittofs.sh

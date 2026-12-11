@@ -14,4 +14,4 @@ spec:
   selector:
     app: dittofs-server
     instance: ditto-server
-  type: NodePort
+  type: ClusterIP

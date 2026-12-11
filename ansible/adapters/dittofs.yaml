@@ -1,0 +1,147 @@
+---
+- name: Deploy DittoFS
+  hosts: k3s_servers
+  become: true
+  vars:
+    dittofs_version: v0.37.0
+
+  tasks:
+    - name: Check that DittoFS and ZeroFS use distinct buckets
+      ansible.builtin.assert:
+        that:
+          - dittofs_s3_bucket != s3_bucket
+        fail_msg: Use a DittoFS bucket distinct from the ZeroFS bucket.
+
+    - name: Install DittoFS setup dependencies
+      ansible.builtin.apt:
+        name:
+          - apache2-utils
+          - git
+        state: present
+
+    - name: Create the DittoFS namespace
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        src: "{{ project_dir }}/k8s/dittofs/namespace.yaml"
+
+    - name: Install the operator and configure the NFS export
+      block:
+        - name: Create a private setup directory
+          ansible.builtin.tempfile:
+            state: directory
+          register: dittofs_setup
+
+        - name: Download the DittoFS operator chart source
+          ansible.builtin.git:
+            repo: https://github.com/cubbit/dittofs.git
+            dest: "{{ dittofs_setup.path }}/source"
+            version: "{{ dittofs_version }}"
+            depth: 1
+
+        - name: Install the DittoFS operator
+          kubernetes.core.helm:
+            kubeconfig: "{{ kubeconfig_path }}"
+            name: dittofs-operator
+            chart_ref: "{{ dittofs_setup.path }}/source/k8s/dittofs-operator/chart"
+            release_namespace: dittofs
+            release_state: present
+            wait: true
+
+        - name: Wait for the DittoServer API
+          ansible.builtin.command: kubectl --kubeconfig={{ kubeconfig_path }} wait --for=condition=Established crd/dittoservers.dittofs.dittofs.com --timeout=120s
+          changed_when: false
+
+        - name: Read the existing admin secret
+          kubernetes.core.k8s_info:
+            kubeconfig: "{{ kubeconfig_path }}"
+            api_version: v1
+            kind: Secret
+            namespace: dittofs
+            name: dittofs-admin-secret
+          register: dittofs_admin_secret
+          no_log: true
+
+        - name: Create the initial admin password hash
+          ansible.builtin.command: htpasswd -niBC 12 admin
+          args:
+            stdin: "{{ dittofs_admin_password }}"
+          register: dittofs_admin_hash
+          when: dittofs_admin_secret.resources | length == 0
+          no_log: true
+
+        - name: Store the initial DittoFS admin password hash
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig_path }}"
+            state: present
+            definition:
+              apiVersion: v1
+              kind: Secret
+              metadata:
+                name: dittofs-admin-secret
+                namespace: dittofs
+              type: Opaque
+              stringData:
+                password-hash: "{{ dittofs_admin_hash.stdout.split(':', 1)[1] }}"
+          when: dittofs_admin_secret.resources | length == 0
+          no_log: true
+
+        - name: Configure the DittoFS JWT signing key
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig_path }}"
+            state: present
+            definition:
+              apiVersion: v1
+              kind: Secret
+              metadata:
+                name: dittofs-jwt-secret
+                namespace: dittofs
+              type: Opaque
+              stringData:
+                jwt-signing-key: "{{ dittofs_jwt_signing_key }}"
+          no_log: true
+
+        - name: Apply the DittoServer and its internal API service
+          kubernetes.core.k8s:
+            kubeconfig: "{{ kubeconfig_path }}"
+            state: present
+            src: "{{ project_dir }}/k8s/dittofs/{{ item }}"
+          loop:
+            - dittofs.yaml
+            - service.yaml
+
+        - name: Find the internal DittoFS API address
+          kubernetes.core.k8s_info:
+            kubeconfig: "{{ kubeconfig_path }}"
+            api_version: v1
+            kind: Service
+            namespace: dittofs
+            name: ditto-server-api-external
+          register: dittofs_api_service
+
+        - name: List RustFS buckets
+          ansible.builtin.command: rc bucket list s3/
+          register: dittofs_buckets
+          changed_when: false
+
+        - name: Create the dedicated DittoFS bucket
+          ansible.builtin.command:
+            argv: [rc, bucket, create, "s3/{{ dittofs_s3_bucket }}"]
+          when: dittofs_s3_bucket not in dittofs_buckets.stdout.split()
+
+        - name: Download the matching DittoFS CLI
+          ansible.builtin.unarchive:
+            src: "https://github.com/cubbit/dittofs/releases/download/{{ dittofs_version }}/dfsctl_{{ dittofs_version[1:] }}_Linux_x86_64.tar.gz"
+            dest: "{{ dittofs_setup.path }}"
+            remote_src: true
+
+        - name: Configure the DittoFS server
+          ansible.builtin.include_tasks: dittofs-export.yaml
+          vars:
+            dittofs_api_url: "http://{{ dittofs_api_service.resources[0].spec.clusterIP }}:8080"
+      always:
+        - name: Remove temporary setup files and CLI credentials
+          ansible.builtin.file:
+            path: "{{ dittofs_setup.path }}"
+            state: absent
+          when: dittofs_setup.path is defined

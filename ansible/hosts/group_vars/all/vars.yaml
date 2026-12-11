@@ -5,6 +5,7 @@ project_dir: "{{ (inventory_dir ~ '/../..') | realpath }}"
 # s3 credentials
 s3_endpoint: "http://rustfs-svc.rustfs.svc.cluster.local:9000"
 s3_bucket: "tenant-1"
+dittofs_s3_bucket: "dittofs-benchmark"
 
 # kubevirt
 kubevirt_version: "v1.10.0"

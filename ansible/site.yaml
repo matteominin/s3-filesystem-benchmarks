@@ -14,5 +14,8 @@
 - name: Deploy ZeroFS
   ansible.builtin.import_playbook: adapters/zerofs.yaml
 
+- name: Deploy DittoFS
+  ansible.builtin.import_playbook: adapters/dittofs.yaml
+
 - name: Deploy Prometheus and Grafana
   ansible.builtin.import_playbook: monitoring/grafana.yaml

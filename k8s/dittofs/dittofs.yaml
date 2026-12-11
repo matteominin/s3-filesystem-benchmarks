@@ -6,10 +6,16 @@ metadata:
   labels:
     app.kubernetes.io/name: dittofs
 spec:
+  service:
+    type: ClusterIP
+  nfs:
+    port: 12049
+  smb:
+    enabled: false
   storage:
     metadataSize: "5Gi"
     contentSize: "1Gi"
-    storageClassName: "standard"
+    storageClassName: "local-path"
 
   resources:
     requests:
