@@ -18,10 +18,12 @@ helm install monitoring oci://ghcr.io/prometheus-community/charts/kube-prometheu
 
 ## Grafana
 
-Expose Grafana locally:
+Retrieve the automatically generated admin password:
 
 ```shell
-kubectl -n monitoring port-forward svc/monitoring-grafana 8080:80
+kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 ```
 
-Access Grafana at `http://localhost:8080` and import the provided `dashboard.json` through the Grafana UI.
+Access Grafana at `http://<node-ip>:30300` using `admin` as the username and the retrieved password.
+
+Import the provided `dashboard.json` through the Grafana UI.

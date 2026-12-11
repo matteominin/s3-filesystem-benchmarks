@@ -19,3 +19,6 @@ grafana:
   sidecar:
     datasources:
       defaultDatasourceScrapeInterval: 5s
+  service:
+    type: NodePort
+    nodePort: 30300
