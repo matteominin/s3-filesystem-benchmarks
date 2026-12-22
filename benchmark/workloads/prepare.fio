@@ -1,6 +1,6 @@
 [global]
 ioengine=psync
-directory=/mnt/mydrive
+directory=${MOUNT_DIR}
 direct=1
 rw=write
 allow_file_create=1
