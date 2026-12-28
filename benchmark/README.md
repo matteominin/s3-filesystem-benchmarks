@@ -24,8 +24,8 @@ To test a folder other than `/mnt/drive`, add `MOUNT_DIR="<path>"` to the same f
 From this folder, copy the files to the VM (here `vm-nfs-dittofs`) and connect to it:
 
 ```bash
-kubectl virt scp --recursive . fedora@vm/vm-nfs-dittofs:/home/fedora/benchmark
-kubectl virt ssh fedora@vm/vm-nfs-dittofs
+kubectl virt scp --recursive . <user>@vm/<vm-name>:/home/fedora/benchmark
+kubectl virt ssh <user>@vm/<vm-name>
 ```
 
 Inside the VM:
@@ -40,7 +40,7 @@ python3 benchmark.py
 The VM's root disk is wiped every time the VM restarts, so copy the results back before stopping it:
 
 ```bash
-kubectl virt scp --recursive fedora@vm/vm-nfs-dittofs:/home/fedora/benchmark/results .
+kubectl virt scp --recursive <user>@vm/<vm-name>:/home/fedora/benchmark/results .
 ```
 
 ## Results
