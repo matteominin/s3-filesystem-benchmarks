@@ -1,46 +1,57 @@
 # Benchmarks
 
-The benchmarks evaluate filesystem performance using `fio` with concurrent mixed I/O workloads on small, medium and large files.
+`benchmark.py` measures a mounted filesystem with `fio`. It runs inside a VM and:
+
+1. deletes the files of a previous run and writes the dataset, about 6 GB: 10,000 files of 4 KB, 100 of 10 MB, and 5 of 1 GB;
+2. runs the three file sizes at the same time for 120 s, after a 10 s warmup, with 70% reads and 30% writes;
+3. marks the idle, warmup, and workload phases in Grafana;
+4. deletes the dataset.
+
+The filesystem needs at least 6 GB free.
 
 ## Configuration
 
-Copy `.env.grafana.example` into `.env.grafana` and fill:
-
-```shell
-cp .env.grafana.example .env.grafana
+```bash
+cp -n .env.grafana.example .env.grafana
 ```
 
-## Transfer
+Only `GRAFANA_TOKEN` has to be filled in. To create it, open Grafana (see `SETUP.md` in the main repository), go to **Administration > Users and access > Service accounts**, add an account with the **Editor** role, and generate a token.
 
-Transfer the benchmark directory to the VM:
+To test a folder other than `/mnt/drive`, add `MOUNT_DIR="<path>"` to the same file. It must be a mount point.
 
-```shell
-virtctl scp --identity-file="your-ssh-key" -r ./benchmark a@vm/fedora-zerofs:/home/a/
+## Run
+
+From this folder, copy the files to the VM (here `vm-nfs-dittofs`) and connect to it:
+
+```bash
+kubectl virt scp --recursive . <user>@vm/<vm-name>:/home/fedora/benchmark
+kubectl virt ssh <user>@vm/<vm-name>
 ```
 
-## Execution
+Inside the VM:
 
-Install the required Python dependencies:
-
-```shell
-pip install -r requirements.txt
-```
-
-Make sure `fio` is installed and the filesystem is mounted at `/mnt/mydrive`, then execute:
-
-```shell
+```bash
+findmnt /mnt/drive        # must show the filesystem to test
+sudo dnf install -y fio python3-requests python3-dotenv
+cd ~/benchmark
 python3 benchmark.py
 ```
 
-The benchmark automatically prepares the dataset, executes the mixed workload and cleans up the generated files. Idle, warmup and workload phases are annotated in Grafana.
+The VM's root disk is wiped every time the VM restarts, so copy the results back before stopping it:
+
+```bash
+kubectl virt scp --recursive <user>@vm/<vm-name>:/home/fedora/benchmark/results .
+```
 
 ## Results
 
-The benchmark results are saved in `results/<run-id>/`:
+Each run is saved in `results/<run-id>/`:
 
-| File | Description |
-|---|---|
-| `prepare.json` | Dataset preparation results |
-| `mixed.json` | Mixed I/O results for each file category |
-| `grafana-url.txt` | Grafana dashboard URL for the benchmark |
-| `error.txt` | Error details in case of failure |
+| File | Content |
+| --- | --- |
+| `prepare.json` | `fio` results of the dataset creation |
+| `mixed.json` | `fio` results of the mixed workload, per file size |
+| `grafana-url.txt` | Link to the dashboard for the time of the run |
+| `error.txt` | Error details, only if the run failed |
+
+The dashboard shows one component at a time or all together: select the server under test, RustFS, and the VMs.

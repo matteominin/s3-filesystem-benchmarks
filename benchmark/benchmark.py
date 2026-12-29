@@ -13,9 +13,11 @@ load_dotenv(".env.grafana")
 GRAFANA_URL = os.environ["GRAFANA_URL"]
 GRAFANA_TOKEN = os.environ["GRAFANA_TOKEN"]
 DASHBOARD_ID = os.environ["GRAFANA_DASHBOARD_ID"]
-GRAFANA_PUBLIC_URL = "http://localhost:8080"
+GRAFANA_PUBLIC_URL = os.environ.get("GRAFANA_PUBLIC_URL", "http://localhost:8080")
 
-MOUNT_DIR = Path("/mnt/mydrive")
+MOUNT_DIR = Path(os.environ.get("MOUNT_DIR", "/mnt/drive"))
+# The fio workloads read it as ${MOUNT_DIR}
+os.environ["MOUNT_DIR"] = str(MOUNT_DIR)
 
 RUN_ID = datetime.now().strftime("run-%Y%m%d-%H%M%S")
 RESULT_DIR = Path("results") / RUN_ID
